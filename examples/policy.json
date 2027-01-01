@@ -1,0 +1,9 @@
+{
+  "allow": ["src/*", "README.md"],
+  "deny": ["private", "private/*", "*.backup"],
+  "ignore_dirs": [".git", "__pycache__", ".venv", "node_modules", "build", "dist"],
+  "max_file_bytes": 131072,
+  "max_total_bytes": 8388608,
+  "max_entries": 10000,
+  "max_depth": 32
+}
