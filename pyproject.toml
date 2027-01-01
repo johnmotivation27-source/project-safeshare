@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-safeshare"
+version = "0.1.0"
+description = "Offline, read-only release hygiene checker for project directories"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+authors = [{name = "Project SafeShare contributors"}]
+dependencies = []
+classifiers = ["Programming Language :: Python :: 3", "Operating System :: POSIX", "Topic :: Software Development :: Quality Assurance"]
+
+[project.scripts]
+project-safeshare = "project_safeshare.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["project_safeshare*"]
