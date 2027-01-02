@@ -42,7 +42,12 @@ and refuses hardlinked/special files. It expects a static local filesystem.
 
 Filename rules include `.env` variants, several credential filenames, common key
 extensions, databases and unknown hidden paths. UTF-8 content rules look for likely
-credential assignments, private-key markers, Bearer tokens and credential URLs.
+credential assignments, private-key markers, Bearer tokens, credential URLs,
+and likely GitHub tokens even without an assignment. The GitHub rule uses
+[documented token prefixes](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github#githubs-token-formats)
+and a conservative minimum token-like suffix, including in concatenated filenames.
+Ordinary prefixes and common configuration words are not findings by themselves;
+the rule does not validate tokens, checksums or ownership.
 Binary/non-UTF-8 files, symlinks, hardlinks, unreadable items and truncated scans
 are review findings. Well-known metadata such as `.github` and `.gitignore` is
 not flagged solely for being hidden. False positives are expected; no automatic

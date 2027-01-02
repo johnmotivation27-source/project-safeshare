@@ -48,6 +48,58 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(report['status'], 'review')
         self.assertEqual(next(e for e in report['entries'] if 'risky-name' in e['codes'])['bytes_read'], 0)
 
+    def test_github_token_patterns_in_unlabelled_text(self):
+        for index, prefix in enumerate(('ghp_', 'github_pat_', 'gho_', 'ghu_', 'ghs_', 'ghr_')):
+            # Deliberately invented repeated characters, never live credentials.
+            value = prefix + 'FAKE' * 12
+            self.write(f'text-{index}.txt', ('plain content: ' + value).encode())
+        stateless = 'ghs_' + '123456_' + '.'.join(['FAKE' * 8] * 3)
+        self.write('stateless.txt', stateless.encode())
+        report = scan(self.root, Policy())
+        self.assertEqual(report['review_count'], 7)
+        self.assertTrue(all('github-token-like' in entry['codes'] for entry in report['entries']))
+        self.assertNotIn('FAKE', json.dumps(report))
+
+    def test_github_token_like_path_remains_redacted(self):
+        value = 'ghp_' + 'FAKE' * 12
+        self.write('project_' + value + '.txt', b'not to be read')
+        result = self.cli(self.root, '--json', '--show-paths')
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertIn('risky-name', self.codes(report))
+        self.assertEqual(report['bytes_read'], 0)
+        self.assertNotIn(value, result.stdout)
+        self.assertNotIn('path', report['entries'][0])
+
+    def test_github_token_like_path_concatenated_with_a_label(self):
+        value = 'ghp_' + 'FAKE' * 12
+        self.write('backup' + value + '.txt', b'not to be read')
+        result = self.cli(self.root, '--json', '--show-paths')
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertIn('risky-name', self.codes(report))
+        self.assertNotIn(value, result.stdout)
+        self.assertEqual(report['bytes_read'], 0)
+
+    def test_github_token_like_prefix_concatenated_in_content(self):
+        value = 'gho_' + 'FAKE' * 12
+        self.write('notes.txt', ('label' + value).encode())
+        report = scan(self.root, Policy())
+        self.assertEqual(report['status'], 'review')
+        self.assertIn('github-token-like', self.codes(report))
+
+    def test_github_configuration_and_separators_remain_clean(self):
+        self.write('README.md', b'github_pat_configuration_example\n'
+                   b'ghp_--------------------\n'
+                   b'ghs_--------------------\n')
+        report = scan(self.root, Policy())
+        self.assertEqual(report['status'], 'no-findings')
+
+    def test_github_prefix_documentation_remains_clean(self):
+        self.write('README.md', b'GitHub prefixes: ghp_, github_pat_, gho_, ghu_, ghs_, ghr_.')
+        report = scan(self.root, Policy())
+        self.assertEqual(report['status'], 'no-findings')
+
     def test_symlink_refused(self):
         target = self.write('normal.txt')
         (self.root / 'pointer').symlink_to(target)

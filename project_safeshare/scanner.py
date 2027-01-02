@@ -17,6 +17,11 @@ KNOWN_HIDDEN = {'.github', '.gitignore', '.gitattributes', '.editorconfig', '.do
 EXACT_RISK = {'credentials', 'credentials.json', 'secrets.json', 'secret.json', 'id_rsa',
               'id_ed25519', 'id_dsa', 'id_ecdsa', '.npmrc', '.pypirc', '.netrc', '.ssh', '.aws'}
 SECRET_PATTERNS = (
+    # Prefix heuristic only, not a credential-validation regex. Keep the
+    # conventional alphanumeric suffix rule separate from installation tokens,
+    # whose newer stateless format includes underscores and JWT dots. No left
+    # boundary: exported filenames may concatenate a label directly to a token.
+    ('github-token-like', re.compile(r'(?:gh[pour]_|github_pat_)[A-Za-z0-9]{20}|ghs_[A-Za-z0-9][A-Za-z0-9._-]{19}')),
     ('credential-assignment', re.compile(r'''(?i)\b(?:api[_-]?key|access[_-]?token|password|passwd|secret[_-]?key|client[_-]?secret|auth[_-]?token)["']?\s*[:=]\s*["']?[^\s"'<>]{6}''')),
     ('private-key-marker', re.compile(r'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----')),
     ('bearer-token', re.compile(r'(?i)\bbearer\s+[A-Za-z0-9._~+/-]{12,}')),
